@@ -894,10 +894,12 @@ def test_policy_on_distributed_table_via_role():
     node.query("GRANT SELECT ON local_tbl TO 'role1'")
 
     node.query(
-        "CREATE ROW POLICY OR REPLACE 'all_data' ON dist_tbl, local_tbl USING 1 TO ALL EXCEPT 'role1'"
+        "CREATE ROW POLICY OR REPLACE 'all_data' ON dist_tbl, local_tbl USING 1 TO ALL EXCEPT 'role1'",
+        settings={"allow_suspicious_row_policies_with_blending_engines": 1},
     )
     node.query(
-        "CREATE ROW POLICY OR REPLACE 'role1_data' ON dist_tbl, local_tbl USING number % 2 = 0 TO 'role1'"
+        "CREATE ROW POLICY OR REPLACE 'role1_data' ON dist_tbl, local_tbl USING number % 2 = 0 TO 'role1'",
+        settings={"allow_suspicious_row_policies_with_blending_engines": 1},
     )
 
     assert node.query(

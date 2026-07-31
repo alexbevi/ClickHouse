@@ -14,6 +14,7 @@ INSERT INTO rp_src VALUES (1, 10), (2, 20), (3, 30), (4, 40), (5, 50);
 
 --- Row policy on a simple view (column names match inner query).
 CREATE VIEW rp_view AS SELECT x, y FROM rp_src;
+SET allow_suspicious_row_policies_with_blending_engines = 1;
 CREATE ROW POLICY rp_pol ON rp_view USING x >= 3 TO ALL;
 
 SELECT '--- inlined view with row policy';

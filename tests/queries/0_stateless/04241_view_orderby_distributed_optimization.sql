@@ -178,6 +178,7 @@ SELECT 'additional_table_filters result count:', count() FROM (
 -- before the policy filter runs. Same correctness check pattern as above —
 -- buggy pushdown would return 0 rows instead of the correct 10.
 DROP ROW POLICY IF EXISTS test_policy_04241 ON test_view_04241;
+SET allow_suspicious_row_policies_with_blending_engines = 1;
 CREATE ROW POLICY test_policy_04241 ON test_view_04241 USING id > 50 TO ALL;
 
 SELECT 'row policy disables pushdown:',

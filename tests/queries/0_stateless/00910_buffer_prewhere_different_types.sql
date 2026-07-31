@@ -16,6 +16,7 @@ CREATE TABLE buffer_table1__fuzz_28 (`x` Nullable(UInt32)) ENGINE = Buffer(curre
 
 SELECT * FROM buffer_table1__fuzz_28 PREWHERE x = toLowCardinality(1);
 
+SET allow_suspicious_row_policies_with_blending_engines = 1;
 CREATE ROW POLICY rp ON buffer_table1__fuzz_28 FOR SELECT USING x = toLowCardinality(1) TO default;
 
 SELECT * FROM buffer_table1__fuzz_28;
