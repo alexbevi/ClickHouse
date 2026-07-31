@@ -75,6 +75,8 @@ public:
 
     std::string getName() const override { return "Buffer"; }
 
+    bool isBlendingEngine() const override { return true; }
+
     QueryProcessingStage::Enum
     getQueryProcessingStage(ContextPtr, QueryProcessingStage::Enum, const StorageSnapshotPtr &, SelectQueryInfo &) const override;
 

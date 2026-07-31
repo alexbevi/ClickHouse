@@ -60,6 +60,8 @@ public:
 
     std::string getName() const override { return "Dictionary"; }
 
+    bool isBlendingEngine() const override { return true; }
+
     static VirtualColumnsDescription createVirtuals();
 
     ~StorageDictionary() override;

@@ -41,6 +41,8 @@ public:
 
     std::string getName() const override { return "TimeSeries"; }
 
+    bool isBlendingEngine() const override { return true; }
+
     std::shared_ptr<const TimeSeriesSettings> getStorageSettings() const { return storage_settings.get(); }
 
     /// Returns the target table (works for both inner and external targets).

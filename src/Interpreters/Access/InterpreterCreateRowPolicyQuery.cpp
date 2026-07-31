@@ -5,21 +5,31 @@
 #include <Access/Common/AccessFlags.h>
 #include <Access/Common/AccessRightsElement.h>
 #include <Access/RowPolicy.h>
+#include <Common/quoteString.h>
+#include <Core/Settings.h>
 #include <Interpreters/Context.h>
+#include <Interpreters/DatabaseCatalog.h>
 #include <Interpreters/executeDDLQueryOnCluster.h>
 #include <Interpreters/removeOnClusterClauseIfNeeded.h>
 #include <Parsers/Access/ASTCreateRowPolicyQuery.h>
 #include <Parsers/Access/ASTRolesOrUsersSet.h>
 #include <Parsers/Access/ASTRowPolicyName.h>
+#include <Storages/IStorage.h>
 #include <boost/range/algorithm/sort.hpp>
 
 
 namespace DB
 {
 
+namespace Setting
+{
+    extern const SettingsBool allow_suspicious_row_policies_with_blending_engines;
+}
+
 namespace ErrorCodes
 {
     extern const int ACCESS_ENTITY_ALREADY_EXISTS;
+    extern const int BAD_ARGUMENTS;
 }
 
 namespace
@@ -47,6 +57,36 @@ namespace
             policy.to_roles = *override_to_roles;
         else if (query.roles)
             policy.to_roles = *query.roles;
+    }
+
+    /// A table with a blending engine does not store its own data, it reads rows from other tables.
+    /// Row policies are not enforced reliably for such tables, so creating them requires an explicit opt-in.
+    void checkTablesAreNotBlendingEngines(const ASTCreateRowPolicyQuery & query, const ContextPtr & context)
+    {
+        if (context->getSettingsRef()[Setting::allow_suspicious_row_policies_with_blending_engines])
+            return;
+
+        for (const auto & full_name : query.names->full_names)
+        {
+            /// A policy for all tables in a database (`ON db.*`) is not attached to a particular engine.
+            if (full_name.database.empty() || full_name.table_name == RowPolicyName::ANY_TABLE_MARK)
+                continue;
+
+            auto storage = DatabaseCatalog::instance().tryGetTable(StorageID{full_name.database, full_name.table_name}, context);
+            if (!storage || !storage->isBlendingEngine())
+                continue;
+
+            throw Exception(
+                ErrorCodes::BAD_ARGUMENTS,
+                "Table {}.{} has the {} engine, which does not store its own data but reads it from other tables, "
+                "so a row policy on this table is not enforced reliably and is not a security boundary. "
+                "Define the row policy on the tables which store the data instead. "
+                "See https://clickhouse.com/docs/sql-reference/statements/create/row-policy. "
+                "Set allow_suspicious_row_policies_with_blending_engines = 1 to create such a policy anyway",
+                backQuoteIfNeed(full_name.database),
+                backQuoteIfNeed(full_name.table_name),
+                storage->getName());
+        }
     }
 }
 
@@ -76,6 +116,8 @@ BlockIO InterpreterCreateRowPolicyQuery::execute()
     getContext()->checkAccess(required_access);
 
     query.replaceEmptyDatabase(getContext()->getCurrentDatabase());
+
+    checkTablesAreNotBlendingEngines(query, getContext());
 
     std::optional<RolesOrUsersSet> roles_from_query;
     if (query.roles)

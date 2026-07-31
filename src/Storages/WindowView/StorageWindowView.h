@@ -117,6 +117,8 @@ public:
     String getName() const override { return "WindowView"; }
 
     bool isView() const override { return true; }
+
+    bool isBlendingEngine() const override { return true; }
     bool supportsSampling() const override { return true; }
     bool supportsFinal() const override { return true; }
 

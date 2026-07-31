@@ -27,6 +27,8 @@ public:
 
     std::string getName() const override { return "Alias"; }
 
+    bool isBlendingEngine() const override { return true; }
+
     bool isMergeTree() const override
     {
         auto target = tryGetTargetTable();

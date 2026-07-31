@@ -45,6 +45,8 @@ public:
 
     std::string getName() const override { return "Merge"; }
 
+    bool isBlendingEngine() const override { return true; }
+
     bool isRemote() const override;
 
     /// The check is delayed to the read method. It checks the support of the tables used.
