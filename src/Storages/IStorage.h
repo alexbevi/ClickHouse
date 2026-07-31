@@ -124,12 +124,8 @@ public:
     /// Returns true if the storage is dictionary
     virtual bool isDictionary() const { return false; }
 
-    /// Returns true if the storage is a "blending" engine: it does not store its own data, but reads rows
-    /// from other tables (possibly on other servers) or routes reads and writes to them.
-    /// Row policies do not compose reliably across such engines: a row policy defined on a blending table
-    /// may be ignored by the engine which actually reads the data, and a row policy defined on an underlying
-    /// table may be not applied when the same data is read through the blending table.
-    /// See the `allow_suspicious_row_policies_with_blending_engines` setting.
+    /// Returns true if the storage has no data of its own and reads it from other tables.
+    /// Row policies don't survive that hop, see `allow_suspicious_row_policies_with_blending_engines`.
     virtual bool isBlendingEngine() const { return false; }
 
     /// Returns true if the storage supports queries with the SAMPLE section.

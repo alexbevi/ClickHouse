@@ -1,4 +1,4 @@
--- Row policies on tables with a blending engine require an explicit opt-in.
+-- Policies on tables which read their rows from other tables need an opt-in.
 
 DROP TABLE IF EXISTS t_blending_src;
 CREATE TABLE t_blending_src (x UInt32) ENGINE = MergeTree ORDER BY x;
@@ -10,7 +10,7 @@ CREATE MATERIALIZED VIEW t_blending_mv ENGINE = MergeTree ORDER BY x AS SELECT *
 
 SET allow_suspicious_row_policies_with_blending_engines = 0;
 
--- A table which stores its own data is not affected.
+-- A regular table is fine.
 CREATE ROW POLICY p_blending ON t_blending_src USING x < 3 TO ALL;
 DROP ROW POLICY p_blending ON t_blending_src;
 
@@ -20,7 +20,7 @@ CREATE ROW POLICY p_blending ON t_blending_dist USING x < 3 TO ALL; -- { serverE
 CREATE ROW POLICY p_blending ON t_blending_view USING x < 3 TO ALL; -- { serverError BAD_ARGUMENTS }
 CREATE ROW POLICY p_blending ON t_blending_mv USING x < 3 TO ALL; -- { serverError BAD_ARGUMENTS }
 
--- A policy for a table which does not exist is not checked.
+-- Nothing to check if the table is not there yet.
 CREATE ROW POLICY p_blending ON t_blending_absent USING x < 3 TO ALL;
 DROP ROW POLICY p_blending ON t_blending_absent;
 
@@ -29,13 +29,13 @@ SET allow_suspicious_row_policies_with_blending_engines = 1;
 CREATE ROW POLICY p_blending ON t_blending_dist USING x < 3 TO ALL;
 ALTER ROW POLICY p_blending ON t_blending_dist USING x < 4;
 
--- The check is applied to ALTER as well.
+-- ALTER is checked too.
 SET allow_suspicious_row_policies_with_blending_engines = 0;
 ALTER ROW POLICY p_blending ON t_blending_dist USING x < 5; -- { serverError BAD_ARGUMENTS }
 
 SELECT short_name, table, select_filter FROM system.row_policies WHERE database = currentDatabase() ORDER BY table;
 
--- DROP is not affected by the setting.
+-- DROP always works.
 DROP ROW POLICY p_blending ON t_blending_dist;
 
 DROP TABLE t_blending_mv;

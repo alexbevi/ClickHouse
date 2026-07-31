@@ -1156,20 +1156,9 @@ index serialization path cannot handle heterogeneous Field values that JSON colu
 Reject TTL expressions that don't depend on any of table's columns. It indicates a user error most of the time.
 )", 0) \
     DECLARE(Bool, allow_suspicious_row_policies_with_blending_engines, false, R"(
-Allow `CREATE ROW POLICY` and `ALTER ROW POLICY` for a table with a "blending" table engine: `Distributed`, `Merge`, `Buffer`, `View`, `MaterializedView`, `WindowView`, `Dictionary`, `Alias` and `TimeSeries`.
+Allow `CREATE ROW POLICY` and `ALTER ROW POLICY` for a table with a "blending" engine: `Distributed`, `Merge`, `Buffer`, `View`, `MaterializedView`, `WindowView`, `Dictionary`, `Alias` and `TimeSeries`.
 
-A table with such an engine does not store its own data, it reads rows from other tables, possibly on other servers. Row policies do not compose reliably across these engines, so a row policy defined on such a table is not a security boundary. In particular:
-
-- A row policy defined on a `Distributed` table is not applied at all: the query is sent to the shards, where only the row policies of the underlying tables apply.
-- A row policy defined on a `Buffer` table or on a `MaterializedView` does not restrict the destination or target table, and vice versa: a row policy defined on the destination or target table is not applied when the same data is read through the `Buffer` table or the materialized view.
-- A row policy defined on a `Merge` table does not restrict the underlying tables, which can be read directly.
-
-Define row policies on the tables that store the data instead, and grant `SELECT` on the blending table only to users who are allowed to see all of its rows.
-
-Possible values:
-
-- 0 — Row policies on tables with a blending engine cannot be created or altered.
-- 1 — Row policies on tables with a blending engine can be created or altered.
+Such a table stores no data of its own, it reads rows from other tables, so a policy on it is not a security boundary: a policy on a `Distributed` table is not applied at all, and a policy on the destination of a `Buffer` table or on the target of a materialized view is skipped when the data is read through them. Define policies on the tables which store the data instead, see [CREATE ROW POLICY](/sql-reference/statements/create/row-policy#blending-table-engines).
 )", 0) \
     DECLARE(Bool, allow_suspicious_variant_types, false, R"(
 In CREATE TABLE statement allows specifying Variant type with similar variant types (for example, with different numeric or date types). Enabling this setting may introduce some ambiguity when working with values with similar types.

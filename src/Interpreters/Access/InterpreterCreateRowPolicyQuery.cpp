@@ -59,8 +59,7 @@ namespace
             policy.to_roles = *query.roles;
     }
 
-    /// A table with a blending engine does not store its own data, it reads rows from other tables.
-    /// Row policies are not enforced reliably for such tables, so creating them requires an explicit opt-in.
+    /// A policy on a table which reads its rows from elsewhere is not enforced reliably, so it needs an opt-in.
     void checkTablesAreNotBlendingEngines(const ASTCreateRowPolicyQuery & query, const ContextPtr & context)
     {
         if (context->getSettingsRef()[Setting::allow_suspicious_row_policies_with_blending_engines])
@@ -68,7 +67,7 @@ namespace
 
         for (const auto & full_name : query.names->full_names)
         {
-            /// A policy for all tables in a database (`ON db.*`) is not attached to a particular engine.
+            /// `ON db.*` names no particular engine.
             if (full_name.database.empty() || full_name.table_name == RowPolicyName::ANY_TABLE_MARK)
                 continue;
 
